@@ -1,0 +1,151 @@
+import pygame
+import random
+
+# Инициализация Pygame
+pygame.init()
+
+# Создание окна
+screen = pygame.display.set_mode((800, 600))
+pygame.display.set_caption("TheBestPythonGame")
+
+# Определение цветов
+colors = [(5, 15, 25), (20, 5, 10), (10, 30, 10), (15, 10, 50), (5, 5, 20),
+          (12, 8, 8), (8, 25, 15), (18, 5, 30), (10, 10, 10), (3, 12, 25)]
+current_color = colors[0]  # Начальный цвет фона
+change_time = pygame.time.get_ticks()  # Время последнего изменения
+
+background_image = pygame.image.load("Assets/background.png").convert()
+
+# Цвета (RGB)
+BLACK = (0, 0, 0)
+
+# Загрузка и масштабирование изображений
+player_image = pygame.image.load("Assets/player.png")  # Загружаем изображение персонажа
+player_image = pygame.transform.scale(player_image, (48, 48))  # Масштабируем до 48x48
+
+platform_tile_image = pygame.image.load("Assets/platform_tile.png")  # Загружаем изображение блока платформы
+platform_tile_image = pygame.transform.scale(platform_tile_image, (24, 24))  # Масштабируем до 24x24
+
+crystal_image = pygame.image.load("Assets/crystal.png")  # Загружаем изображение
+crystal_image = pygame.transform.scale(crystal_image, (24, 24))  # Масштабируем до 24x24
+
+crystal_alt_image = pygame.image.load("Assets/crystal_alt.png")
+crystal_alt_image = pygame.transform.scale(crystal_alt_image, (24, 24))
+
+
+# Размеры элементов
+PLAYER_SIZE = 48  # Размер персонажа
+PLATFORM_TILE_SIZE = 24  # Размер одного блока платформы
+
+# Платформы
+platforms = [
+    pygame.Rect(200, 500, 384, PLATFORM_TILE_SIZE),  # Нижняя платформа
+    pygame.Rect(150, 400, 240, PLATFORM_TILE_SIZE),  # Средняя платформа
+    pygame.Rect(500, 350, 240, PLATFORM_TILE_SIZE),  # Верхняя платформа
+]
+
+# Кристаллы
+crystals = [
+    pygame.Rect(250, 450, 24, 24),  # Кристалл на нижней платформе
+    pygame.Rect(150, 350, 24, 24),  # Кристалл на средней платформе
+    pygame.Rect(550, 300, 24, 24)   # Кристалл на верхней платформе
+]
+
+crystals_alt = [
+    pygame.Rect(290, 430, 24, 24),
+    pygame.Rect(590, 280, 24, 24)
+]
+
+# Персонаж
+player = pygame.Rect(390, 0, PLAYER_SIZE, PLAYER_SIZE)  # Начальная позиция вверху экрана
+gravity = 0.5  # Сила гравитации
+velocity_y = 0  # Вертикальная скорость персонажа
+is_jumping = False  # Флаг для отслеживания прыжка
+velocity_x = 0  # Горизонтальная скорость персонажа
+facing_right = True
+
+# Таймер
+clock = pygame.time.Clock()
+
+# Основной игровой цикл
+running = True
+while running:
+    # Обработка событий
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    # Обработка нажатий клавиш
+    keys = pygame.key.get_pressed()
+    if keys[pygame.K_LEFT] or keys[pygame.K_a]:
+        velocity_x = -200
+        facing_right = False
+    elif keys[pygame.K_RIGHT] or keys[pygame.K_d]:
+        velocity_x = 200
+        facing_right = True
+    else:
+        velocity_x = 0
+
+    if keys[pygame.K_SPACE] and not is_jumping:
+        velocity_y = -10  # Сила прыжка
+        is_jumping = True
+
+    # Обработка гравитации
+    velocity_y += gravity
+    player.y += velocity_y
+
+    # Проверка столкновений с платформами
+    for platform in platforms:
+        if player.colliderect(platform) and velocity_y > 0:  # Проверяем только при падении
+            player.bottom = platform.top  # Точно приземляем персонажа
+            velocity_y = 0  # Останавливаем падение
+            is_jumping = False
+
+    # Обновление положения персонажа
+    delta_time = clock.get_time() / 1000  # Время между кадрами в секундах
+    player.x += velocity_x * delta_time
+
+    # Ограничение перемещения персонажа
+    if player.left < 0:
+        player.left = 0
+    if player.right > 800:
+        player.right = 800
+
+    # Проверка столкновений
+    for crystal in crystals[:]:  # Используем копию списка
+        if player.colliderect(crystal):
+            crystals.remove(crystal)  # Удаляем 
+
+    for alt_crystal in crystals_alt[:]:
+        if player.colliderect(alt_crystal):
+            crystals_alt.remove(alt_crystal)
+
+    screen.blit(background_image, (0, 0))
+
+    # Отрисовка платформ из квадратиков
+    for platform in platforms:
+        num_tiles_width = platform.width // PLATFORM_TILE_SIZE
+        for i in range(num_tiles_width):
+            tile_x = platform.x + i * PLATFORM_TILE_SIZE
+            tile_y = platform.y
+            screen.blit(platform_tile_image, (tile_x, tile_y))
+
+    # Отрисовка кристаллов
+    for crystal in crystals:
+        screen.blit(crystal_image, (crystal.x, crystal.y))
+
+    for alt_crystal in crystals_alt:
+        screen.blit(crystal_alt_image, (alt_crystal.x, alt_crystal.y))
+
+    # Отрисовка персонажа с учетом направления
+    flipped_image = pygame.transform.flip(player_image, not facing_right, False)
+    screen.blit(flipped_image, (player.x, player.y))
+
+    # Обновление экрана
+    pygame.display.flip()
+
+    # Ограничение частоты обновления (FPS)
+    clock.tick(60)
+
+# Завершение Pygame
+pygame.quit()
